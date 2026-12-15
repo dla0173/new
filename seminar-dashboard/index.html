@@ -250,6 +250,7 @@ let db=null, dl=null, route='dash', curSem=null, rf='all', hist=null;
 const LK='wm-seminar-local-v1';
 
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)};
+const nm=n=>{const t=[...String(n||'')];return t.length<2?t.join(''):t.length===2?t[0]+'*':t.slice(0,2).join('')+'*'.repeat(t.length-2)};
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const pd=s=>{const[y,m,d]=(s||'').split('-').map(Number);return y?new Date(y,m-1,d):null};
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
@@ -300,7 +301,7 @@ function renderDash(){const L=sems(),y=new Date().getFullYear(),ys=L.filter(s=>(
   $('#completed').innerHTML=done.length?done.map(s=>{const x=stat(s);
     const ppl=attOf(s.id).filter(a=>a.st==='y').map(a=>S.customers.get(a.cid)).filter(Boolean).sort((p,q)=>(p.name||'').localeCompare(q.name||'','ko'));
     return `<details class="cs" data-id="${h(s.id)}"${openC.has(s.id)?' open':''}><summary><span class="d">${h(fmtD(s.date))}</span><span class="t"><b>${h(s.title)}</b><span>강사 ${h(s.speaker||'–')}</span></span><span class="n"><span>참석 <b>${x.yes}</b>명</span><span>참석률 <b class="rate">${x.rate==null?'–':x.rate+'%'}</b></span><span class="ar" aria-hidden="true">▾</span></span></summary>
-    <div class="in">${ppl.length?`<table class="stack"><thead><tr><th>고객명</th><th>관리자</th></tr></thead><tbody>${ppl.map(c=>`<tr><td><b>${h(c.name)}</b></td><td>${h(c.pb)}</td></tr>`).join('')}</tbody></table>`:'<p class="note">참석 고객 명단이 없습니다.</p>'}
+    <div class="in">${ppl.length?`<table class="stack"><thead><tr><th>고객명</th><th>관리자</th></tr></thead><tbody>${ppl.map(c=>`<tr><td><b>${h(nm(c.name))}</b></td><td>${h(c.pb)}</td></tr>`).join('')}</tbody></table>`:'<p class="note">참석 고객 명단이 없습니다.</p>'}
     <p class="note" style="margin:10px 0 0">초청 ${x.inv}명 · 참석 ${x.yes}명 · 미참석 ${x.no}명 · <a href="#s-${h(s.id)}" style="color:var(--teal);font-weight:600">참석 체크 화면으로 →</a></p></div></details>`}).join(''):'<div class="empty">완료된 세미나가 없습니다</div>';
   $('#cAll').textContent=done.length&&done.every(s=>openC.has(s.id))?'모두 접기':'모두 펼치기';
   // upcoming
@@ -335,7 +336,7 @@ function renderMonthly(){const L=sems(),cy=String(new Date().getFullYear()),sel=
 function renderCus(){const q=$('#cq').value.trim().toLowerCase();
   const L=[...S.customers.values()].filter(c=>!q||[c.name,c.pb,c.memo].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko'));
   const A=[...S.att.values()];
-  $('#cusRows').innerHTML=L.length?L.map(c=>{const a=A.filter(x=>x.cid===c.id);return `<tr><td><b>${h(c.name)}</b></td><td>${h(c.pb)}</td><td>${h(c.memo)}</td><td>${a.length}회</td><td><b>${a.filter(x=>x.st==='y').length}회</b></td><td style="white-space:nowrap"><button class="ghost" data-ec="${h(c.id)}">수정</button> <button class="ghost" data-dc="${h(c.id)}">삭제</button></td></tr>`}).join(''):'<tr><td colspan="7" class="empty">등록된 고객이 없습니다</td></tr>'}
+  $('#cusRows').innerHTML=L.length?L.map(c=>{const a=A.filter(x=>x.cid===c.id);return `<tr><td><b>${h(nm(c.name))}</b></td><td>${h(c.pb)}</td><td>${h(c.memo)}</td><td>${a.length}회</td><td><b>${a.filter(x=>x.st==='y').length}회</b></td><td style="white-space:nowrap"><button class="ghost" data-ec="${h(c.id)}">수정</button> <button class="ghost" data-dc="${h(c.id)}">삭제</button></td></tr>`}).join(''):'<tr><td colspan="7" class="empty">등록된 고객이 없습니다</td></tr>'}
 
 const lk=s=>/^https:\/\//.test(s.link||'')?'\n\n▶ 자세히 보기: '+s.link:'';
 function inviteText(s,name){const pts=(s.points||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -352,7 +353,7 @@ function renderDetail(){const s=S.seminars.get(curSem);if(!s){$('#invite').inner
   const mc=$('#manualCnt');if(document.activeElement!==mc)mc.value=s.count||'';mc.closest('label').style.display=x.inv?'none':'flex';
   $('#rfilter').innerHTML=[['all','전체'],['y','참석'],['n','미참석'],['w','미응답']].map(([k,l])=>`<button data-rf="${k}" class="${rf===k?'on':''}">${l}</button>`).join('');
   const rows=attOf(s.id).map(a=>({a,c:S.customers.get(a.cid)||{name:'(삭제된 고객)'}})).filter(({a})=>rf==='all'||(rf==='w'?!a.st||a.st==='w':a.st===rf)).sort((p,q)=>(p.c.name||'').localeCompare(q.c.name||'','ko'));
-  $('#roster').innerHTML=rows.length?rows.map(({a,c})=>`<tr><td><b>${h(c.name)}</b></td><td>${h(c.pb)}</td><td><span class="seg"><button data-st="y" data-a="${h(a.id)}" class="${a.st==='y'?'y':''}" aria-pressed="${a.st==='y'}">참석</button><button data-st="n" data-a="${h(a.id)}" class="${a.st==='n'?'n':''}" aria-pressed="${a.st==='n'}">미참석</button></span> <button class="ghost" data-ra="${h(a.id)}" title="초청 취소" aria-label="초청 취소" style="padding:8px 10px;min-height:40px">×</button></td></tr>`).join(''):`<tr><td colspan="4" class="empty">${x.inv?'해당하는 고객이 없습니다':'초청 고객이 없습니다. ‘+ 고객 초청’으로 명단을 만드세요.'}</td></tr>`}
+  $('#roster').innerHTML=rows.length?rows.map(({a,c})=>`<tr><td><b>${h(nm(c.name))}</b></td><td>${h(c.pb)}</td><td><span class="seg"><button data-st="y" data-a="${h(a.id)}" class="${a.st==='y'?'y':''}" aria-pressed="${a.st==='y'}">참석</button><button data-st="n" data-a="${h(a.id)}" class="${a.st==='n'?'n':''}" aria-pressed="${a.st==='n'}">미참석</button></span> <button class="ghost" data-ra="${h(a.id)}" title="초청 취소" aria-label="초청 취소" style="padding:8px 10px;min-height:40px">×</button></td></tr>`).join(''):`<tr><td colspan="4" class="empty">${x.inv?'해당하는 고객이 없습니다':'초청 고객이 없습니다. ‘+ 고객 초청’으로 명단을 만드세요.'}</td></tr>`}
 
 /* ---------- routing ---------- */
 function go(){const hs=location.hash.slice(1)||'dash';
@@ -386,12 +387,12 @@ $('#fCus').addEventListener('submit',e=>{e.preventDefault();const o=Object.fromE
   const d={...(S.customers.get(id)||{}),...o,id};delete d.sample;delete d.phone;put('customers',id,d);$('#dCus').close();toast('고객 정보를 저장했습니다')});
 $('#cusRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ec)openCus(S.customers.get(b.dataset.ec));
-  if(b.dataset.dc){const c=S.customers.get(b.dataset.dc);ask(`${c.name} 고객을 명단에서 삭제할까요? (참석 기록은 유지됩니다)`,()=>del('customers',c.id))}});
+  if(b.dataset.dc){const c=S.customers.get(b.dataset.dc);ask(`${nm(c.name)} 고객을 명단에서 삭제할까요? (참석 기록은 유지됩니다)`,()=>del('customers',c.id))}});
 
 /* invite picker */
 function renderPick(){const q=$('#iq').value.trim().toLowerCase();const have=new Set(attOf(curSem).map(a=>a.cid));
   const L=[...S.customers.values()].filter(c=>!have.has(c.id)&&(!q||[c.name,c.pb].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko'));
-  $('#pick').innerHTML=L.length?L.map(c=>`<label><input type="checkbox" value="${h(c.id)}"> <b>${h(c.name)}</b> <span class="note">${h(c.pb)}</span></label>`).join(''):'<div class="empty">초청할 고객이 없습니다</div>'}
+  $('#pick').innerHTML=L.length?L.map(c=>`<label><input type="checkbox" value="${h(c.id)}"> <b>${h(nm(c.name))}</b> <span class="note">${h(c.pb)}</span></label>`).join(''):'<div class="empty">초청할 고객이 없습니다</div>'}
 $('#addInv').onclick=()=>{$('#iq').value='';renderPick();$('#dInv').showModal()};
 $('#iq').addEventListener('input',renderPick);
 $('#doInv').onclick=()=>{const ids=$$('#pick input:checked').map(i=>i.value);for(const cid of ids){const id=curSem+'__'+cid;put('att',id,{id,sid:curSem,cid,st:'w'})}$('#dInv').close();if(ids.length)toast(`${ids.length}명을 초청 명단에 추가했습니다`)};
@@ -399,7 +400,7 @@ $('#doInv').onclick=()=>{const ids=$$('#pick input:checked').map(i=>i.value);for
 /* roster clicks */
 $('#roster').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.st){const a=S.att.get(b.dataset.a);if(!a)return;const st=a.st===b.dataset.st?'w':b.dataset.st;put('att',a.id,{...a,st,at:new Date().toISOString()})}
-  if(b.dataset.ra){const a=S.att.get(b.dataset.ra);const c=S.customers.get(a.cid);ask(`${c?c.name:'이 고객'}의 초청을 취소할까요?`,()=>del('att',a.id))}});
+  if(b.dataset.ra){const a=S.att.get(b.dataset.ra);const c=S.customers.get(a.cid);ask(`${c?nm(c.name):'이 고객'}의 초청을 취소할까요?`,()=>del('att',a.id))}});
 $('#rfilter').addEventListener('click',e=>{const b=e.target.closest('button');if(b){rf=b.dataset.rf;renderDetail()}});
 let mcT;$('#manualCnt').addEventListener('input',e=>{clearTimeout(mcT);mcT=setTimeout(()=>{const s=S.seminars.get(curSem);if(s&&String(s.count||'')!==e.target.value)put('seminars',s.id,{...s,count:+e.target.value||0})},700)});
 
@@ -418,7 +419,7 @@ function renderMsg(){const L=targets();
   $('#mTarget').innerHTML='받는 사람: '+Object.entries(TG).map(([k,l])=>`<button data-tg="${k}" class="${tgt===k?'on':''}">${l}</button>`).join('');
   $('#mInfo').textContent=`${L.length}명 대상 · 고객 연락처는 개인정보 보호를 위해 이 화면에 저장하지 않습니다. 문구를 복사해 ${mode==='sms'?'회사 문자 발송 시스템이나 휴대폰 문자':'카카오톡 대화방'}에 붙여넣어 보내세요.`;
   $('#mBtns').innerHTML='<button class="ghost" id="cpTxt">공통 문구 복사</button>';
-  $('#mList').innerHTML=L.map(c=>`<label style="justify-content:space-between"><span><b>${h(c.name)}</b> <span class="note">${h(c.pb)}</span></span><button class="ghost" data-kc="${h(c.id)}">${h(c.name)}님 문구 복사</button></label>`).join('')||'<div class="empty">대상 고객이 없습니다</div>'}
+  $('#mList').innerHTML=L.map(c=>`<label style="justify-content:space-between"><span><b>${h(nm(c.name))}</b> <span class="note">${h(c.pb)}</span></span><button class="ghost" data-kc="${h(c.id)}">${h(nm(c.name))}님 문구 복사</button></label>`).join('')||'<div class="empty">대상 고객이 없습니다</div>'}
 function openMsg(m){mode=m;const s=S.seminars.get(curSem);if(!s)return;tgt=isPast(s)?'y':'w';
   $('#dMsgT').textContent=m==='sms'?'문자 보내기':'카톡 보내기';
   $('#mTpl').innerHTML='문구: '+Object.entries(TPL).map(([k,[l]])=>`<button data-tp="${k}">${l}</button>`).join('');
@@ -429,7 +430,7 @@ $('#dMsg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.dataset.tg){tgt=b.dataset.tg;renderMsg()}
   if(b.dataset.tp){$('#mText').value=TPL[b.dataset.tp][1](S.seminars.get(curSem));if(b.dataset.tp==='thx')tgt='y';if(b.dataset.tp==='sorry')tgt='n';if(b.dataset.tp==='rem')tgt='y';renderMsg()}
   if(b.id==='cpTxt')copy($('#mText').value.replaceAll('{이름}','고객'),'문구를 복사했습니다');
-  if(b.dataset.kc){const c=S.customers.get(b.dataset.kc);copy($('#mText').value.replaceAll('{이름}',c.name),`${c.name}님 문구를 복사했습니다 — ${mode==='sms'?'문자':'카카오톡'}에 붙여넣으세요`)}});
+  if(b.dataset.kc){const c=S.customers.get(b.dataset.kc);copy($('#mText').value.replaceAll('{이름}',c.name),`${nm(c.name)}님 문구를 복사했습니다 — ${mode==='sms'?'문자':'카카오톡'}에 붙여넣으세요`)}});
 $('#copyInvite').onclick=()=>{const s=S.seminars.get(curSem);if(s)copy(inviteText(s,''),'안내문을 복사했습니다')};
 
 /* ---------- image ---------- */
