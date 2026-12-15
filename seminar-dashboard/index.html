@@ -209,7 +209,7 @@ dialog form,dialog .in{padding:22px;display:grid;gap:12px}
 <dialog id="dCus"><form id="fCus">
   <h2 id="dCusT">고객 등록</h2>
   <div class="f2">
-    <label>고객명<input name="name" required></label>
+    <label><span id="nmL">고객명</span><input name="name" required></label>
     <label>담당 PB<input name="pb"></label>
     <label>메모<input name="memo" placeholder="관심사: 채권, 절세 등"></label>
   </div>
@@ -381,9 +381,10 @@ $('#editSem').onclick=()=>openSem(S.seminars.get(curSem));
 $('#delSem').onclick=()=>{const s=S.seminars.get(curSem);if(!s)return;ask(`‘${s.title}’ 세미나와 참석 기록을 삭제할까요?`,()=>{for(const a of attOf(s.id))del('att',a.id);del('seminars',s.id);location.hash='seminars'})};
 
 function openCus(c){editC=c?c.id:null;const f=$('#fCus');f.reset();$('#dCusT').textContent=c?'고객 정보 수정':'고객 등록';
-  if(c)for(const k of['name','pb','memo'])f[k].value=c[k]??'';$('#dCus').showModal()}
+  for(const k of['pb','memo'])f[k].value=c?c[k]??'':'';
+  f.name.value='';f.name.required=!c;f.name.placeholder=c?nm(c.name):'';$('#nmL').textContent=c?'고객명 (바꿀 때만 새 이름 입력)':'고객명';$('#dCus').showModal()}
 $('#newCus').onclick=()=>openCus();
-$('#fCus').addEventListener('submit',e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));const id=editC||uid('c');
+$('#fCus').addEventListener('submit',e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));const id=editC||uid('c');if(editC&&!o.name.trim())delete o.name;
   const d={...(S.customers.get(id)||{}),...o,id};delete d.sample;delete d.phone;put('customers',id,d);$('#dCus').close();toast('고객 정보를 저장했습니다')});
 $('#cusRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ec)openCus(S.customers.get(b.dataset.ec));
