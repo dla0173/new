@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>투자센터압구정WM 세미나 대시보드</title>
-<meta name="claude:search" content="투자센터 고객 세미나를 기록하고 관리하는 대시보드. 세미나별 일시·강사·담당자·참석 인원을 한눈에 보고, 초청 고객의 참석·미참석을 클릭으로 체크한다. 세미나 초대장을 이미지로 저장하고 문자·카카오톡 안내 문구를 만들어 보낼 수 있다. 행사 관리, 출석부, CRM 세미나 트래커와 비슷하다.">
+<meta name="claude:search" content="투자센터 고객 세미나를 기록하고 관리하는 대시보드. 세미나별 일시·강사·참석 인원과 월별·분기별·연도별 참석 현황을 보고, 초청 고객의 참석·미참석을 클릭으로 체크한다. 세미나 전달 탭에서 초대장 이미지와 안내 문구를 만들어 고객별 발송 여부와 회신을 취합한다. 행사 관리, 출석부, RSVP 트래커와 비슷하다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -13,7 +13,7 @@
 --line:light-dark(#efc9bf,#3d302b);--teal:light-dark(#0d7680,#3fb3bd);--claret:light-dark(#990f3d,#e0567f);--tealbg:light-dark(#d4ecec,#16383b);--clbg:light-dark(#f6d3dd,#43202b)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+body{word-break:keep-all;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 pre,.scroll{overflow-x:auto}
 h1,h2,h3{font-family:"Libre Franklin","Noto Sans KR",sans-serif;font-weight:800;margin:0;line-height:1.1}
 h1{font-size:clamp(28px,4.4vw,46px)}h2{font-size:24px;margin-bottom:12px}h3{font-size:18px}
@@ -96,6 +96,15 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--tealbg)}
 .tabs2{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .tabs2 button{background:transparent;color:var(--ink);border:1.5px solid var(--line);padding:6px 12px;min-height:38px;font-size:14px}
 .tabs2 button.on{background:var(--ink);color:var(--bg)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px;margin-bottom:18px}
+.steps .panel{margin:0}
+.steps h2 b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--teal);color:#fff;font-size:16px;margin-right:8px;vertical-align:2px}
+.invite.sm{aspect-ratio:auto;min-height:300px}
+.prog{display:flex;height:16px;border-radius:8px;overflow:hidden;background:var(--line);margin:8px 0 4px}
+.prog i{display:block;height:100%}
+.big{font-size:44px;font-weight:800;line-height:1}
+.chk{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink);min-height:40px;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;margin:0}
 /* modal */
 dialog{border:0;border-radius:16px;padding:0;background:var(--card);color:var(--ink);width:min(640px,94vw);max-height:90vh}
 dialog::backdrop{background:rgba(20,10,8,.55)}
@@ -117,6 +126,7 @@ dialog form,dialog .in{padding:22px;display:grid;gap:12px}
     <a href="#dash" data-v="dash">세미나 현황</a>
     <a href="#seminars" data-v="seminars">세미나 목록</a>
     <a href="#customers" data-v="customers">고객 명단</a>
+    <a href="#send" data-v="send">세미나 전달</a>
   </nav>
 </div></header>
 <main class="wrap">
@@ -184,6 +194,30 @@ dialog form,dialog .in{padding:22px;display:grid;gap:12px}
         <div class="tabs2" id="rfilter"></div>
         <table class="stack roster"><thead><tr><th>고객</th><th>담당 PB</th><th>참석 여부</th></tr></thead><tbody id="roster"></tbody></table>
       </div>
+    </div>
+  </section>
+  <section class="view" id="v-send">
+    <div class="row" style="margin-bottom:16px">
+      <label style="flex:1;min-width:240px">전달할 세미나<select id="sSem"></select></label>
+      <label style="width:200px">담당 PB<select id="sPb"></select></label>
+    </div>
+    <div class="steps">
+      <div class="panel"><h2><b>1</b>전달 내용</h2>
+        <div class="invite sm" id="sInvite"></div>
+        <div class="row" style="margin-top:12px"><button class="teal" id="sImg">초대장 이미지 저장</button><button class="ghost" id="sCopyInv">안내문 복사</button></div>
+      </div>
+      <div class="panel"><h2><b>2</b>발송 문구</h2>
+        <div class="tabs2" id="sTpl"></div>
+        <label>메시지 ({이름}은 고객별 복사 때 실제 이름으로 바뀝니다)<textarea id="sText" style="min-height:240px"></textarea></label>
+        <div class="row" style="margin-top:10px"><button class="ghost" id="sCopyTxt">공통 문구 복사</button></div>
+        <p class="note">문구를 복사해 회사 문자 발송 시스템이나 카카오톡에 붙여넣어 보내세요. 고객 연락처는 이 화면에 저장하지 않습니다.</p>
+      </div>
+      <div class="panel"><h2><b>3</b>회신 취합</h2><div id="sSum"></div></div>
+    </div>
+    <div class="panel">
+      <div class="row"><h2 style="margin:0">고객별 발송 · 회신</h2><span class="sp"></span><button class="ghost" id="sAdd">+ 고객 초청</button></div>
+      <div class="tabs2" id="sF"></div>
+      <table class="stack"><thead><tr><th>고객</th><th>담당 PB</th><th>발송</th><th>회신</th><th></th></tr></thead><tbody id="sRows"></tbody></table>
     </div>
   </section>
 </main>
@@ -274,7 +308,7 @@ const sems=()=>[...S.seminars.values()].sort((a,b)=>(b.date||'').localeCompare(a
 const isPast=s=>{const d=pd(s.date);return d&&d<today()};
 
 /* ---------- render ---------- */
-function render(){renderHead();renderDash();renderSems();renderCus();if(route==='monthly')renderMonthly();if(route==='detail')renderDetail();
+function render(){renderHead();renderDash();renderSems();renderCus();if(route==='monthly')renderMonthly();if(route==='detail')renderDetail();if(route==='send')renderSend();
   $('#sampleNote').hidden=![...S.seminars.values(),...S.customers.values()].some(x=>x.sample)}
 
 function renderHead(){const L=sems(),y=new Date().getFullYear();const ys=L.filter(s=>(s.date||'').startsWith(y)&&isPast(s));
@@ -340,7 +374,7 @@ function renderCus(){const q=$('#cq').value.trim().toLowerCase();
 
 const lk=s=>/^https:\/\//.test(s.link||'')?'\n\n▶ 자세히 보기: '+s.link:'';
 function inviteText(s,name){const pts=(s.points||'').split('\n').map(x=>x.trim()).filter(Boolean);
-  return `[투자센터압구정WM 세미나 안내]\n\n${name?name+'님, 안녕하십니까.\n':''}${s.title} 세미나에 초대합니다.\n\n■ 일시: ${fmtD(s.date)} ${fmtT(s.time)}\n■ 장소: ${s.place||'추후 안내'}\n■ 강사: ${s.speaker||''}${pts.length?'\n■ 주요 내용\n'+pts.map(p=>' - '+p).join('\n'):''}\n\n참석 여부를 회신해 주시면 자리를 마련해 두겠습니다.\n담당: ${s.host||''}${lk(s)}${s.review?'\n\n'+s.review:''}`}
+  return `[투자센터압구정WM 세미나 안내]\n\n${name?name+'님, 안녕하십니까.\n':''}${/세미나$/.test(s.title||'')?s.title:s.title+' 세미나'}에 초대합니다.\n\n■ 일시: ${fmtD(s.date)} ${fmtT(s.time)}\n■ 장소: ${s.place||'추후 안내'}${s.speaker?'\n■ 강사: '+s.speaker:''}${pts.length?'\n■ 주요 내용\n'+pts.map(p=>' - '+p).join('\n'):''}\n\n참석 여부를 회신해 주시면 자리를 마련해 두겠습니다.\n담당: ${s.host||''}${lk(s)}${s.review?'\n\n'+s.review:''}`}
 
 function renderDetail(){const s=S.seminars.get(curSem);if(!s){$('#invite').innerHTML='<p>세미나를 찾을 수 없습니다.</p>';$('#roster').innerHTML='';return}
   const pts=(s.points||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -358,7 +392,7 @@ function renderDetail(){const s=S.seminars.get(curSem);if(!s){$('#invite').inner
 /* ---------- routing ---------- */
 function go(){const hs=location.hash.slice(1)||'dash';
   hist=null;delete $('#sy').dataset.v;
-  if(hs.startsWith('s-')){route='detail';curSem=hs.slice(2);rf='all'}else if(hs==='history'){route='seminars';hist=String(new Date().getFullYear())}else route=['dash','seminars','customers','monthly'].includes(hs)?hs:'dash';
+  if(hs.startsWith('s-')){route='detail';curSem=hs.slice(2);rf='all'}else if(hs==='history'){route='seminars';hist=String(new Date().getFullYear())}else route=['dash','seminars','customers','monthly','send'].includes(hs)?hs:'dash';
   $$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+route));
   $$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===route||(route==='detail'&&a.dataset.v==='seminars')||(route==='monthly'&&a.dataset.v==='dash')));
   render();window.scrollTo(0,0)}
@@ -456,6 +490,52 @@ $('#csv').onclick=async()=>{if(!dl){toast('이 화면에서는 파일 저장을 
 
 $('#clearSample').onclick=()=>ask('예시 세미나·고객·참석 기록을 모두 삭제할까요?',()=>{const ss=[...S.seminars.values()].filter(s=>s.sample).map(s=>s.id),cs=[...S.customers.values()].filter(c=>c.sample).map(c=>c.id);
   for(const a of [...S.att.values()])if(ss.includes(a.sid)||cs.includes(a.cid))del('att',a.id);ss.forEach(i=>del('seminars',i));cs.forEach(i=>del('customers',i))});
+
+/* ---------- 세미나 전달 ---------- */
+let sId=null,sTplK='inv',sF='all',sTxtFor='';
+const SF={all:'전체',ns:'미발송',w:'미응답',y:'참석',n:'미참석'};
+function inviteHTML(s){const pts=(s.points||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  return `<div class="ey">투자센터압구정WM 고객 초청 세미나</div><h3>${h(s.title)}</h3>
+   <div class="meta">일시 · ${h(fmtD(s.date))} ${h(fmtT(s.time))}<br>장소 · ${h(s.place||'추후 안내')}${s.speaker?'<br>강사 · '+h(s.speaker):''}</div>
+   ${pts.length?`<ul>${pts.map(p=>`<li>${h(p)}</li>`).join('')}</ul>`:''}<div class="ft">문의 · ${h(s.host||'')}${s.review?' · '+h(s.review):''}</div>`}
+function renderSend(){const L=sems();const sel=$('#sSem');
+  if(!sId||!S.seminars.has(sId)){const up=L.filter(s=>!isPast(s)).reverse();sId=(up[0]||L[0]||{}).id||null}
+  sel.innerHTML=L.map(s=>`<option value="${h(s.id)}"${s.id===sId?' selected':''}>${h(fmtD(s.date))} · ${h(s.title)}${isPast(s)?' (완료)':' (예정)'}</option>`).join('')||'<option>세미나가 없습니다</option>';
+  const s=S.seminars.get(sId);if(!s){$('#sInvite').innerHTML='';$('#sRows').innerHTML='<tr><td colspan="5" class="empty">먼저 세미나를 등록하세요</td></tr>';$('#sSum').innerHTML='';return}
+  curSem=sId;
+  const pbSel=$('#sPb'),pbv=pbSel.value,all=attOf(sId),pbs=[...new Set(all.map(a=>(S.customers.get(a.cid)||{}).pb).filter(Boolean))].sort();
+  pbSel.innerHTML='<option value="">전체</option>'+pbs.map(p=>`<option${p===pbv?' selected':''}>${h(p)}</option>`).join('');
+  $('#sInvite').innerHTML=inviteHTML(s);
+  $('#sTpl').innerHTML=Object.entries(TPL).map(([k,[l]])=>`<button data-tp="${k}" class="${sTplK===k?'on':''}">${l}</button>`).join('');
+  const key=sId+'|'+sTplK;if(sTxtFor!==key){$('#sText').value=TPL[sTplK][1](s);sTxtFor=key}
+  const A=all.filter(a=>!pbSel.value||(S.customers.get(a.cid)||{}).pb===pbSel.value);
+  const N=A.length,sent=A.filter(a=>a.sent).length,y=A.filter(a=>a.st==='y').length,n=A.filter(a=>a.st==='n').length,w=N-y-n,pc=v=>N?v/N*100:0;
+  $('#sSum').innerHTML=N?`<div class="row" style="gap:24px;align-items:flex-end"><div><div class="big">${y}<span style="font-size:20px">명</span></div><span class="note">참석 회신</span></div><div><div class="big" style="color:var(--claret)">${w}</div><span class="note">미응답</span></div></div>
+    <p style="margin:16px 0 0;font-weight:600">회신 ${y+n} / ${N}명 (${Math.round(pc(y+n))}%)</p>
+    <div class="prog" role="img" aria-label="참석 ${y}, 미참석 ${n}, 미응답 ${w}"><i style="width:${pc(y)}%;background:var(--teal)"></i><i style="width:${pc(n)}%;background:var(--claret)"></i></div>
+    <p class="note" style="margin:0">참석 ${y} · 미참석 ${n} · 미응답 ${w}</p>
+    <p style="margin:16px 0 0;font-weight:600">발송 ${sent} / ${N}명</p>
+    <div class="prog"><i style="width:${pc(sent)}%;background:var(--ink)"></i></div>
+    ${s.cap?`<p class="note" style="margin:8px 0 0">정원 ${s.cap}명 중 참석 회신 ${y}명${y>s.cap?' · 정원 초과':''}</p>`:''}`:'<div class="empty">초청 고객이 없습니다. 아래 ‘+ 고객 초청’으로 명단을 만드세요.</div>';
+  $('#sF').innerHTML=Object.entries(SF).map(([k,l])=>`<button data-sf="${k}" class="${sF===k?'on':''}">${l}</button>`).join('');
+  const rows=A.filter(a=>sF==='all'||(sF==='ns'?!a.sent:sF==='w'?!a.st||a.st==='w':a.st===sF)).map(a=>({a,c:S.customers.get(a.cid)||{name:'(삭제된 고객)'}})).sort((p,q)=>(p.c.name||'').localeCompare(q.c.name||'','ko'));
+  $('#sRows').innerHTML=rows.length?rows.map(({a,c})=>`<tr><td><b>${h(nm(c.name))}</b></td><td>${h(c.pb)}</td>
+    <td><label class="chk"><input type="checkbox" data-sent="${h(a.id)}"${a.sent?' checked':''}> ${a.sent?'발송함':'미발송'}</label></td>
+    <td><span class="seg"><button data-st="y" data-a="${h(a.id)}" class="${a.st==='y'?'y':''}" aria-pressed="${a.st==='y'}">참석</button><button data-st="n" data-a="${h(a.id)}" class="${a.st==='n'?'n':''}" aria-pressed="${a.st==='n'}">미참석</button></span></td>
+    <td><button class="ghost" data-cp="${h(a.id)}">문구 복사</button></td></tr>`).join(''):`<tr><td colspan="5" class="empty">${N?'해당하는 고객이 없습니다':'초청 고객이 없습니다'}</td></tr>`}
+$('#sSem').addEventListener('change',e=>{sId=e.target.value;$('#sPb').value='';renderSend()});
+$('#sPb').addEventListener('change',renderSend);
+$('#sTpl').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sTplK=b.dataset.tp;renderSend()}});
+$('#sF').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sF=b.dataset.sf;renderSend()}});
+$('#sCopyTxt').onclick=()=>copy($('#sText').value.replaceAll('{이름}','고객'),'공통 문구를 복사했습니다');
+$('#sCopyInv').onclick=()=>{const s=S.seminars.get(sId);if(s)copy(inviteText(s,''),'안내문을 복사했습니다')};
+$('#sImg').onclick=()=>{curSem=sId;$('#saveImg').click()};
+$('#sAdd').onclick=()=>{curSem=sId;$('#addInv').click()};
+$('#sRows').addEventListener('change',e=>{const i=e.target.closest('input[data-sent]');if(!i)return;const a=S.att.get(i.dataset.sent);if(a)put('att',a.id,{...a,sent:i.checked?new Date().toISOString():''})});
+$('#sRows').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.st){const a=S.att.get(b.dataset.a);if(!a)return;const st=a.st===b.dataset.st?'w':b.dataset.st;put('att',a.id,{...a,st,at:new Date().toISOString()})}
+  if(b.dataset.cp){const a=S.att.get(b.dataset.cp),c=a&&S.customers.get(a.cid);if(!c)return;
+    try{await navigator.clipboard.writeText($('#sText').value.replaceAll('{이름}',c.name));toast(`${nm(c.name)}님 문구를 복사했습니다${a.sent?'':' · 발송함으로 표시'}`);if(!a.sent)put('att',a.id,{...a,sent:new Date().toISOString()})}catch(err){toast('복사가 막혀 있습니다 — 문구를 직접 선택해 복사하세요')}}});
 
 /* ---------- boot ---------- */
 go();
