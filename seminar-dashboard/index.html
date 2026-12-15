@@ -307,7 +307,7 @@ function renderMonthly(){const L=sems(),cy=String(new Date().getFullYear()),sel=
   sel.innerHTML=yrs.map(v=>`<option${v===y?' selected':''}>${h(v)}</option>`).join('');
   const ms=Array.from({length:12},(_,i)=>({k:`${y}-${String(i+1).padStart(2,'0')}`,l:(i+1)+'월',v:0,list:[]}));
   for(const s of L){const m=ms.find(x=>(s.date||'').startsWith(x.k));if(m){m.list.push(s);if(isPast(s))m.v+=stat(s).yes}}
-  const tot=ms.reduce((t,m)=>t+m.v,0),act=ms.filter(m=>m.v),best=ms.reduce((a,b)=>b.v>a.v?b:a,ms[0]),mx=Math.max(1,...ms.map(m=>m.v));
+  const tot=ms.reduce((t,m)=>t+m.v,0),act=ms.filter(m=>m.list.some(isPast)),best=ms.reduce((a,b)=>b.v>a.v?b:a,ms[0]),mx=Math.max(1,...ms.map(m=>m.v));
   $('#mk').innerHTML=[[tot+'명',`${y}년 참석 고객 (연인원)`,1],[act.length+'개월','세미나 진행한 달'],[act.length?Math.round(tot/act.length)+'명':'–','진행 월 평균 참석'],[best.v?best.l+' · '+best.v+'명':'–','가장 많이 참석한 달']]
     .map(([v,l,hl])=>`<div class="kpi${hl?' hl':''}"><b style="font-size:30px">${h(v)}</b><span>${h(l)}</span></div>`).join('');
   $('#mchart').innerHTML=ms.map(m=>`<div class="col"><em>${m.v||''}</em><i style="height:${m.v/mx*80}%"></i><small>${m.l}</small></div>`).join('');
