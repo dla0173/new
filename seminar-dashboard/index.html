@@ -180,6 +180,7 @@ dialog form,dialog .in{padding:22px;display:grid;gap:12px}
     <label>정원<input type="number" name="cap" min="0" placeholder="30"></label>
     <label>준법감시 심의번호<input name="review" placeholder="예: 준법 2026-1234"></label>
   </div>
+  <label>고객용 안내 페이지 링크<input name="link" type="url" placeholder="https://claude.ai/artifact/…"></label>
   <label>주요 내용 (한 줄에 하나씩)<textarea name="points" placeholder="미국 금리 인하 사이클과 채권 듀레이션 전략&#10;반도체·AI 밸류체인 점검&#10;고객별 자산배분 리밸런싱 포인트"></textarea></label>
   <div class="row"><span class="sp"></span><button type="button" class="ghost" data-close>취소</button><button class="teal">저장</button></div>
 </form></dialog>
@@ -294,8 +295,9 @@ function renderCus(){const q=$('#cq').value.trim().toLowerCase();
   const A=[...S.att.values()];
   $('#cusRows').innerHTML=L.length?L.map(c=>{const a=A.filter(x=>x.cid===c.id);return `<tr><td><b>${h(c.name)}</b></td><td>${h(mask(c.phone))}</td><td>${h(c.pb)}</td><td>${h(c.memo)}</td><td>${a.length}회</td><td><b>${a.filter(x=>x.st==='y').length}회</b></td><td style="white-space:nowrap"><button class="ghost" data-ec="${h(c.id)}">수정</button> <button class="ghost" data-dc="${h(c.id)}">삭제</button></td></tr>`}).join(''):'<tr><td colspan="7" class="empty">등록된 고객이 없습니다</td></tr>'}
 
+const lk=s=>/^https:\/\//.test(s.link||'')?'\n\n▶ 자세히 보기: '+s.link:'';
 function inviteText(s,name){const pts=(s.points||'').split('\n').map(x=>x.trim()).filter(Boolean);
-  return `[투자센터압구정WM 세미나 안내]\n\n${name?name+'님, 안녕하십니까.\n':''}${s.title} 세미나에 초대합니다.\n\n■ 일시: ${fmtD(s.date)} ${fmtT(s.time)}\n■ 장소: ${s.place||'추후 안내'}\n■ 강사: ${s.speaker||''}${pts.length?'\n■ 주요 내용\n'+pts.map(p=>' - '+p).join('\n'):''}\n\n참석 여부를 회신해 주시면 자리를 마련해 두겠습니다.\n담당: ${s.host||''}${s.review?'\n\n'+s.review:''}`}
+  return `[투자센터압구정WM 세미나 안내]\n\n${name?name+'님, 안녕하십니까.\n':''}${s.title} 세미나에 초대합니다.\n\n■ 일시: ${fmtD(s.date)} ${fmtT(s.time)}\n■ 장소: ${s.place||'추후 안내'}\n■ 강사: ${s.speaker||''}${pts.length?'\n■ 주요 내용\n'+pts.map(p=>' - '+p).join('\n'):''}\n\n참석 여부를 회신해 주시면 자리를 마련해 두겠습니다.\n담당: ${s.host||''}${lk(s)}${s.review?'\n\n'+s.review:''}`}
 
 function renderDetail(){const s=S.seminars.get(curSem);if(!s){$('#invite').innerHTML='<p>세미나를 찾을 수 없습니다.</p>';$('#roster').innerHTML='';return}
   const pts=(s.points||'').split('\n').map(x=>x.trim()).filter(Boolean);
@@ -325,7 +327,7 @@ function ask(t,fn){$('#askT').textContent=t;askFn=fn;$('#dAsk').showModal()}
 $('#askOk').onclick=()=>{$('#dAsk').close();askFn&&askFn()};
 
 function openSem(s){editS=s?s.id:null;const f=$('#fSem');f.reset();$('#dSemT').textContent=s?'세미나 수정':'새 세미나';
-  if(s)for(const k of['title','date','time','cat','place','speaker','host','cap','review','points'])if(f[k])f[k].value=s[k]??'';
+  if(s)for(const k of['title','date','time','cat','place','speaker','host','cap','review','link','points'])if(f[k])f[k].value=s[k]??'';
   $('#dSem').showModal()}
 $('#newSem').onclick=()=>openSem();
 $('#fSem').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o=Object.fromEntries(new FormData(f));
@@ -364,7 +366,7 @@ $('#sq').addEventListener('input',renderSems);$('#sy').addEventListener('change'
 
 /* ---------- messaging ---------- */
 let mode='sms',tgt='w';
-const TPL={inv:['초대',s=>inviteText(s,'{이름}')],rem:['전날 리마인드',s=>`[투자센터압구정WM]\n{이름}님, 내일 ${fmtT(s.time)} ‘${s.title}’ 세미나가 열립니다.\n장소: ${s.place||''}\n편하게 오시면 됩니다. 감사합니다.\n담당: ${s.host||''}`],thx:['참석 감사',s=>`[투자센터압구정WM]\n{이름}님, ‘${s.title}’ 세미나에 참석해 주셔서 감사합니다.\n궁금하신 점이나 포트폴리오 점검이 필요하시면 언제든 연락 주십시오.\n담당: ${s.host||''}`],sorry:['불참 고객 자료 안내',s=>`[투자센터압구정WM]\n{이름}님, 이번 ‘${s.title}’ 세미나 주요 내용을 정리해 보내드립니다.\n${(s.points||'').split('\n').filter(Boolean).map(p=>' - '+p.trim()).join('\n')}\n자세한 설명이 필요하시면 연락 주십시오.\n담당: ${s.host||''}`]};
+const TPL={inv:['초대',s=>inviteText(s,'{이름}')],rem:['전날 리마인드',s=>`[투자센터압구정WM]\n{이름}님, 내일 ${fmtT(s.time)} ‘${s.title}’ 세미나가 열립니다.\n장소: ${s.place||''}\n편하게 오시면 됩니다. 감사합니다.\n담당: ${s.host||''}${lk(s)}`],thx:['참석 감사',s=>`[투자센터압구정WM]\n{이름}님, ‘${s.title}’ 세미나에 참석해 주셔서 감사합니다.\n궁금하신 점이나 포트폴리오 점검이 필요하시면 언제든 연락 주십시오.\n담당: ${s.host||''}${lk(s)}`],sorry:['불참 고객 자료 안내',s=>`[투자센터압구정WM]\n{이름}님, 이번 ‘${s.title}’ 세미나 주요 내용을 정리해 보내드립니다.\n${(s.points||'').split('\n').filter(Boolean).map(p=>' - '+p.trim()).join('\n')}\n자세한 설명이 필요하시면 연락 주십시오.\n담당: ${s.host||''}${lk(s)}`]};
 const TG={w:'미응답',all:'초청 전체',y:'참석',n:'미참석'};
 function targets(){return attOf(curSem).filter(a=>tgt==='all'||(tgt==='w'?!a.st||a.st==='w':a.st===tgt)).map(a=>S.customers.get(a.cid)).filter(Boolean)}
 function smsHref(nums,body){return 'sms:'+nums.join(',')+'?&body='+encodeURIComponent(body)}
