@@ -136,10 +136,10 @@ dialog form,dialog .in{padding:22px;display:grid;gap:12px}
   </section>
 
   <section class="view" id="v-monthly">
-    <div class="row" style="margin-bottom:14px"><a class="btn ghost" href="#dash">← 세미나 현황</a><h2 style="margin:0">월별 참석 고객 현황</h2><span class="sp"></span><select id="my" style="max-width:140px"></select></div>
+    <div class="row" style="margin-bottom:14px"><a class="btn ghost" href="#dash">← 세미나 현황</a><h2 style="margin:0" id="pTitle">월별 참석 고객 현황</h2><span class="sp"></span><div class="tabs2" id="pmode" style="margin:0"><button data-pm="m">월별</button><button data-pm="q">분기별</button><button data-pm="y">연도별</button></div><select id="my" style="max-width:140px"></select></div>
     <div class="kpis" id="mk"></div>
     <div class="panel"><div class="cols" id="mchart" style="height:240px"></div></div>
-    <div class="panel"><table class="stack"><thead><tr><th>월</th><th>세미나</th><th>참석 고객</th><th>누적</th></tr></thead><tbody id="mrows"></tbody></table></div>
+    <div class="panel"><table class="stack"><thead><tr><th id="pTh">월</th><th>세미나</th><th>진행</th><th>참석 고객</th><th>직전 대비</th><th>누적</th></tr></thead><tbody id="mrows"></tbody></table></div>
   </section>
 
   <section class="view" id="v-customers">
@@ -276,7 +276,7 @@ function renderDash(){const L=sems(),y=new Date().getFullYear(),ys=L.filter(s=>(
   const st=ys.map(stat),yes=st.reduce((t,x)=>t+x.yes,0),inv=st.reduce((t,x)=>t+x.inv,0),rated=st.filter(x=>x.rate!=null);
   const avg=rated.length?Math.round(rated.reduce((t,x)=>t+x.rate,0)/rated.length)+'%':'–';
   const uniq=new Set([...S.att.values()].filter(a=>a.st==='y').map(a=>a.cid)).size;
-  $('#kpis').innerHTML=[[ys.length,`${y}년 진행 세미나`,0,'history','세미나 이력 보기'],[yes,`${y}년 참석 고객 (연인원)`,1,'monthly','월별 현황 보기'],[avg,'평균 참석률 (초청 대비)',0,'history','세미나별 참석률 보기'],[uniq,'누적 참석 고객 (실인원)',0,'customers','고객별 참석 보기']]
+  $('#kpis').innerHTML=[[ys.length,`${y}년 진행 세미나`,0,'history','세미나 이력 보기'],[yes,`${y}년 참석 고객 (연인원)`,1,'monthly','월별·분기별·연도별 보기'],[avg,'평균 참석률 (초청 대비)',0,'history','세미나별 참석률 보기'],[uniq,'누적 참석 고객 (실인원)',0,'customers','고객별 참석 보기']]
     .map(([v,l,hl,to,m])=>`<a class="kpi${hl?' hl':''}" href="#${to}"><b>${h(v)}</b><span>${h(l)}</span><em>${m} →</em></a>`).join('');
   // monthly
   const now=new Date(),ms=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push({k:`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,l:(d.getMonth()+1)+'월',v:0})}
@@ -302,16 +302,23 @@ function renderSems(){const ysel=$('#sy');if(hist!=null){ysel.dataset.v=hist;}co
   const L=sems().filter(s=>(!cur||(s.date||'').startsWith(cur))&&(hist==null||isPast(s))&&(!q||[s.title,s.speaker,s.host,s.cat].join(' ').toLowerCase().includes(q)));
   $('#semRows').innerHTML=L.length?L.map(s=>{const x=stat(s);return `<tr class="click" data-s="${h(s.id)}"><td>${h(fmtD(s.date))}${isPast(s)?'':' <span class="tag up">예정</span>'}</td><td><b>${h(s.title)}</b></td><td><span class="tag">${h(s.cat||'기타')}</span></td><td>${h(s.speaker)}</td><td>${h(s.host)}</td><td>${x.inv||'–'}</td><td><b>${x.yes}</b></td><td class="rate">${x.rate==null?'–':x.rate+'%'}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">세미나가 없습니다. ‘+ 새 세미나’로 등록하세요.</td></tr>'}
 
+let pm='m';
 function renderMonthly(){const L=sems(),cy=String(new Date().getFullYear()),sel=$('#my');
-  const yrs=[...new Set([cy,...L.map(s=>(s.date||'').slice(0,4)).filter(Boolean)])].sort().reverse();const y=sel.value||cy;
-  sel.innerHTML=yrs.map(v=>`<option${v===y?' selected':''}>${h(v)}</option>`).join('');
-  const ms=Array.from({length:12},(_,i)=>({k:`${y}-${String(i+1).padStart(2,'0')}`,l:(i+1)+'월',v:0,list:[]}));
-  for(const s of L){const m=ms.find(x=>(s.date||'').startsWith(x.k));if(m){m.list.push(s);if(isPast(s))m.v+=stat(s).yes}}
-  const tot=ms.reduce((t,m)=>t+m.v,0),act=ms.filter(m=>m.list.some(isPast)),best=ms.reduce((a,b)=>b.v>a.v?b:a,ms[0]),mx=Math.max(1,...ms.map(m=>m.v));
-  $('#mk').innerHTML=[[tot+'명',`${y}년 참석 고객 (연인원)`,1],[act.length+'개월','세미나 진행한 달'],[act.length?Math.round(tot/act.length)+'명':'–','진행 월 평균 참석'],[best.v?best.l+' · '+best.v+'명':'–','가장 많이 참석한 달']]
+  const yrs=[...new Set([cy,...L.map(s=>(s.date||'').slice(0,4)).filter(Boolean)])].sort();const y=sel.value||cy;
+  sel.innerHTML=[...yrs].reverse().map(v=>`<option${v===y?' selected':''}>${h(v)}</option>`).join('');sel.style.display=pm==='y'?'none':'';
+  $$('#pmode button').forEach(b=>{b.classList.toggle('on',b.dataset.pm===pm);b.setAttribute('aria-pressed',b.dataset.pm===pm)});
+  const U={m:'월',q:'분기',y:'연도'}[pm];
+  $('#pTitle').textContent=`${{m:'월별',q:'분기별',y:'연도별'}[pm]} 참석 고객 현황`;$('#pTh').textContent=U;$('#v-monthly th:nth-child(5)').textContent=pm==='m'?'':'직전 대비';
+  const B=pm==='m'?Array.from({length:12},(_,i)=>({l:(i+1)+'월',f:d=>d.startsWith(y)&&+d.slice(5,7)===i+1})):
+          pm==='q'?[1,2,3,4].map(q=>({l:q+'분기',f:d=>d.startsWith(y)&&Math.ceil(+d.slice(5,7)/3)===q})):
+          yrs.map(v=>({l:v+'년',f:d=>d.startsWith(v)}));
+  for(const b of B){b.list=L.filter(s=>b.f(s.date||'')).reverse();b.done=b.list.filter(isPast);b.v=b.done.reduce((t,s)=>t+stat(s).yes,0)}
+  const tot=B.reduce((t,b)=>t+b.v,0),n=B.reduce((t,b)=>t+b.done.length,0),best=B.reduce((a,b)=>b.v>a.v?b:a,B[0]),mx=Math.max(1,...B.map(b=>b.v));
+  $('#mk').innerHTML=[[tot+'명',pm==='y'?'전체 기간 참석 고객 (연인원)':`${y}년 참석 고객 (연인원)`,1],[n+'회','진행한 세미나'],[n?Math.round(tot/n)+'명':'–','세미나당 평균 참석'],[best&&best.v?best.l+' · '+best.v+'명':'–',`가장 많이 참석한 ${U}`]]
     .map(([v,l,hl])=>`<div class="kpi${hl?' hl':''}"><b style="font-size:30px">${h(v)}</b><span>${h(l)}</span></div>`).join('');
-  $('#mchart').innerHTML=ms.map(m=>`<div class="col"><em>${m.v||''}</em><i style="height:${m.v/mx*80}%"></i><small>${m.l}</small></div>`).join('');
-  let cum=0;$('#mrows').innerHTML=ms.map(m=>{cum+=m.v;return `<tr><td><b>${m.l}</b></td><td>${m.list.length?m.list.map(s=>`<a href="#s-${h(s.id)}" style="color:var(--teal);font-weight:600">${h(s.title)}</a>${isPast(s)?'':' <span class="tag up">예정</span>'}`).join('<br>'):'<span class="note">–</span>'}</td><td><b>${m.v?m.v+'명':'–'}</b></td><td>${cum}명</td></tr>`}).join('')}
+  $('#mchart').innerHTML=B.map(b=>`<div class="col"><em>${b.v||''}</em><i style="height:${b.v/mx*80}%"></i><small>${h(b.l)}</small></div>`).join('');
+  let cum=0,prev=null;$('#mrows').innerHTML=B.map(b=>{cum+=b.v;const d=prev==null||!b.done.length?null:b.v-prev;if(b.done.length)prev=b.v;
+    return `<tr><td><b>${h(b.l)}</b></td><td>${b.list.length?b.list.map(s=>`<a href="#s-${h(s.id)}" style="color:var(--teal);font-weight:600">${h(s.title)}</a>${isPast(s)?'':' <span class="tag up">예정</span>'}`).join('<br>'):'<span class="note">–</span>'}</td><td>${b.done.length?b.done.length+'회':'–'}</td><td><b>${b.v?b.v+'명':'–'}</b></td><td>${d==null||pm==='m'?'':d>0?`<span style="color:var(--teal);font-weight:700">▲ ${d}</span>`:d<0?`<span style="color:var(--claret);font-weight:700">▼ ${-d}</span>`:'–'}</td><td>${cum}명</td></tr>`}).join('')}
 
 function renderCus(){const q=$('#cq').value.trim().toLowerCase();
   const L=[...S.customers.values()].filter(c=>!q||[c.name,c.pb,c.memo].join(' ').toLowerCase().includes(q)).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ko'));
@@ -386,7 +393,7 @@ let mcT;$('#manualCnt').addEventListener('input',e=>{clearTimeout(mcT);mcT=setTi
 
 /* nav clicks */
 document.addEventListener('click',e=>{const r=e.target.closest('tr[data-s]');if(r)location.hash='s-'+r.dataset.s});
-$('#sq').addEventListener('input',renderSems);$('#sy').addEventListener('change',e=>{delete e.target.dataset.v;hist=null;renderSems()});$('#my').addEventListener('change',renderMonthly);$('#cq').addEventListener('input',renderCus);
+$('#sq').addEventListener('input',renderSems);$('#sy').addEventListener('change',e=>{delete e.target.dataset.v;hist=null;renderSems()});$('#my').addEventListener('change',renderMonthly);$('#pmode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pm=b.dataset.pm;renderMonthly()}});$('#cq').addEventListener('input',renderCus);
 
 /* ---------- messaging ---------- */
 let mode='sms',tgt='w';
