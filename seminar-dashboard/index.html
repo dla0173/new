@@ -374,14 +374,14 @@ function renderCus(){const q=$('#cq').value.trim().toLowerCase();
 
 const lk=s=>/^https:\/\//.test(s.link||'')?'\n\n▶ 자세히 보기: '+s.link:'';
 function inviteText(s,name){const pts=(s.points||'').split('\n').map(x=>x.trim()).filter(Boolean);
-  return `[투자센터압구정WM 세미나 안내]\n\n${name?name+'님, 안녕하십니까.\n':''}${/세미나$/.test(s.title||'')?s.title:s.title+' 세미나'}에 초대합니다.\n\n■ 일시: ${fmtD(s.date)} ${fmtT(s.time)}\n■ 장소: ${s.place||'추후 안내'}${s.speaker?'\n■ 강사: '+s.speaker:''}${pts.length?'\n■ 주요 내용\n'+pts.map(p=>' - '+p).join('\n'):''}\n\n참석 여부를 회신해 주시면 자리를 마련해 두겠습니다.\n담당: ${s.host||''}${lk(s)}${s.review?'\n\n'+s.review:''}`}
+  return `[투자센터압구정WM 세미나 안내]\n\n${name?name+'님, 안녕하십니까.\n':''}${/세미나$/.test(s.title||'')?s.title:s.title+' 세미나'}에 초대합니다.\n\n■ 일시: ${fmtD(s.date)} ${fmtT(s.time)}\n■ 장소: ${s.place||'추후 안내'}${s.speaker?'\n■ 강사: '+s.speaker:''}${pts.length?'\n■ 주요 내용\n'+pts.map(p=>' - '+p).join('\n'):''}\n\n참석 여부를 회신해 주시면 자리를 마련해 두겠습니다.${s.host?'\n담당: '+s.host:''}${lk(s)}${s.review?'\n\n'+s.review:''}`}
 
 function renderDetail(){const s=S.seminars.get(curSem);if(!s){$('#invite').innerHTML='<p>세미나를 찾을 수 없습니다.</p>';$('#roster').innerHTML='';return}
   const pts=(s.points||'').split('\n').map(x=>x.trim()).filter(Boolean);
   $('#invite').innerHTML=`<div class="ey">투자센터압구정WM 고객 초청 세미나</div><h3>${h(s.title)}</h3>
-   <div class="meta">일시 · ${h(fmtD(s.date))} ${h(fmtT(s.time))}<br>장소 · ${h(s.place||'추후 안내')}<br>강사 · ${h(s.speaker)}</div>
+   <div class="meta">일시 · ${h(fmtD(s.date))} ${h(fmtT(s.time))}<br>장소 · ${h(s.place||'추후 안내')}${s.speaker?'<br>강사 · '+h(s.speaker):''}</div>
    ${pts.length?`<ul>${pts.map(p=>`<li>${h(p)}</li>`).join('')}</ul>`:''}
-   <div class="ft">문의 · ${h(s.host)}${s.review?' · '+h(s.review):''}</div>`;
+   ${[s.host?'문의 · '+h(s.host):'',s.review?h(s.review):''].filter(Boolean).length?`<div class="ft">${[s.host?'문의 · '+h(s.host):'',s.review?h(s.review):''].filter(Boolean).join(' · ')}</div>`:''}`;
   const x=stat(s);
   $('#counts').innerHTML=[[x.inv,'초청'],[x.yes,'참석'],[x.no,'미참석'],[x.wait,'미응답']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
   const mc=$('#manualCnt');if(document.activeElement!==mc)mc.value=s.count||'';mc.closest('label').style.display=x.inv?'none':'flex';
@@ -447,7 +447,7 @@ $('#sq').addEventListener('input',renderSems);$('#sy').addEventListener('change'
 
 /* ---------- messaging ---------- */
 let mode='sms',tgt='w';
-const TPL={inv:['초대',s=>inviteText(s,'{이름}')],rem:['전날 리마인드',s=>`[투자센터압구정WM]\n{이름}님, 내일 ${fmtT(s.time)} ‘${s.title}’ 세미나가 열립니다.\n장소: ${s.place||''}\n편하게 오시면 됩니다. 감사합니다.\n담당: ${s.host||''}${lk(s)}`],thx:['참석 감사',s=>`[투자센터압구정WM]\n{이름}님, ‘${s.title}’ 세미나에 참석해 주셔서 감사합니다.\n궁금하신 점이나 포트폴리오 점검이 필요하시면 언제든 연락 주십시오.\n담당: ${s.host||''}${lk(s)}`],sorry:['불참 고객 자료 안내',s=>`[투자센터압구정WM]\n{이름}님, 이번 ‘${s.title}’ 세미나 주요 내용을 정리해 보내드립니다.\n${(s.points||'').split('\n').filter(Boolean).map(p=>' - '+p.trim()).join('\n')}\n자세한 설명이 필요하시면 연락 주십시오.\n담당: ${s.host||''}${lk(s)}`]};
+const TPL={inv:['초대',s=>inviteText(s,'{이름}')],rem:['전날 리마인드',s=>`[투자센터압구정WM]\n{이름}님, 내일 ${fmtT(s.time)} ‘${s.title}’ 세미나가 열립니다.\n장소: ${s.place||''}\n편하게 오시면 됩니다. 감사합니다.${s.host?'\n담당: '+s.host:''}${lk(s)}`],thx:['참석 감사',s=>`[투자센터압구정WM]\n{이름}님, ‘${s.title}’ 세미나에 참석해 주셔서 감사합니다.\n궁금하신 점이나 포트폴리오 점검이 필요하시면 언제든 연락 주십시오.${s.host?'\n담당: '+s.host:''}${lk(s)}`],sorry:['불참 고객 자료 안내',s=>`[투자센터압구정WM]\n{이름}님, 이번 ‘${s.title}’ 세미나 주요 내용을 정리해 보내드립니다.\n${(s.points||'').split('\n').filter(Boolean).map(p=>' - '+p.trim()).join('\n')}\n자세한 설명이 필요하시면 연락 주십시오.${s.host?'\n담당: '+s.host:''}${lk(s)}`]};
 const TG={w:'미응답',all:'초청 전체',y:'참석',n:'미참석'};
 function targets(){return attOf(curSem).filter(a=>tgt==='all'||(tgt==='w'?!a.st||a.st==='w':a.st===tgt)).map(a=>S.customers.get(a.cid)).filter(Boolean)}
 function renderMsg(){const L=targets();
@@ -477,10 +477,10 @@ $('#saveImg').onclick=async()=>{const s=S.seminars.get(curSem);if(!s)return;
   x.fillStyle='#0d7680';x.fillRect(0,0,W,H);x.fillStyle='#990f3d';x.fillRect(0,H-150,W,150);
   x.fillStyle='rgba(255,255,255,.85)';x.font=`600 32px ${F}`;x.fillText('투자센터압구정WM 고객 초청 세미나',80,140);
   x.fillStyle='#fff';x.font=`800 72px ${F}`;let y=250;for(const l of wrap(x,s.title||'',W-160).slice(0,4)){x.fillText(l,80,y);y+=90}
-  y+=30;x.fillStyle='rgba(255,255,255,.14)';x.beginPath();x.roundRect(80,y,W-160,210,24);x.fill();
-  x.fillStyle='#fff';x.font=`600 36px ${F}`;[`일시  ${fmtD(s.date)} ${fmtT(s.time)}`,`장소  ${s.place||'추후 안내'}`,`강사  ${s.speaker||''}`].forEach((t,i)=>x.fillText(wrap(x,t,W-240)[0],120,y+65+i*58));
-  y+=280;x.font=`400 36px ${F}`;for(const p of (s.points||'').split('\n').map(t=>t.trim()).filter(Boolean)){const ls=wrap(x,p,W-220);x.fillText('•',90,y);for(const l of ls){if(y>H-220)break;x.fillText(l,130,y);y+=52}y+=12;if(y>H-220)break}
-  x.font=`600 32px ${F}`;x.fillStyle='#fff';x.fillText(`문의  ${s.host||''}`,80,H-85);if(s.review){x.font=`400 24px ${F}`;x.fillStyle='rgba(255,255,255,.8)';x.textAlign='right';x.fillText(s.review,W-80,H-85);x.textAlign='left'}
+  y+=30;x.fillStyle='rgba(255,255,255,.14)';x.beginPath();x.roundRect(80,y,W-160,s.speaker?210:152,24);x.fill();
+  x.fillStyle='#fff';x.font=`600 36px ${F}`;[`일시  ${fmtD(s.date)} ${fmtT(s.time)}`,`장소  ${s.place||'추후 안내'}`,...(s.speaker?[`강사  ${s.speaker}`]:[])].forEach((t,i)=>x.fillText(wrap(x,t,W-240)[0],120,y+65+i*58));
+  y+=s.speaker?280:222;x.font=`400 36px ${F}`;for(const p of (s.points||'').split('\n').map(t=>t.trim()).filter(Boolean)){const ls=wrap(x,p,W-220);x.fillText('•',90,y);for(const l of ls){if(y>H-220)break;x.fillText(l,130,y);y+=52}y+=12;if(y>H-220)break}
+  x.font=`600 32px ${F}`;x.fillStyle='#fff';if(s.host)x.fillText(`문의  ${s.host}`,80,H-85);if(s.review){x.font=`400 24px ${F}`;x.fillStyle='rgba(255,255,255,.8)';x.textAlign='right';x.fillText(s.review,W-80,H-85);x.textAlign='left'}
   cv.toBlob(async b=>{try{await dl.save({filename:`세미나초대장_${s.date||''}_${(s.title||'').slice(0,20)}.png`,data:b});toast('이미지를 저장했습니다')}catch(e){if(e.code!=='declined')toast('저장하지 못했습니다')}},'image/png')};
 
 $('#csv').onclick=async()=>{if(!dl){toast('이 화면에서는 파일 저장을 쓸 수 없습니다');return}
@@ -497,7 +497,7 @@ const SF={all:'전체',ns:'미발송',w:'미응답',y:'참석',n:'미참석'};
 function inviteHTML(s){const pts=(s.points||'').split('\n').map(x=>x.trim()).filter(Boolean);
   return `<div class="ey">투자센터압구정WM 고객 초청 세미나</div><h3>${h(s.title)}</h3>
    <div class="meta">일시 · ${h(fmtD(s.date))} ${h(fmtT(s.time))}<br>장소 · ${h(s.place||'추후 안내')}${s.speaker?'<br>강사 · '+h(s.speaker):''}</div>
-   ${pts.length?`<ul>${pts.map(p=>`<li>${h(p)}</li>`).join('')}</ul>`:''}<div class="ft">문의 · ${h(s.host||'')}${s.review?' · '+h(s.review):''}</div>`}
+   ${pts.length?`<ul>${pts.map(p=>`<li>${h(p)}</li>`).join('')}</ul>`:''}${[s.host?'문의 · '+h(s.host):'',s.review?h(s.review):''].filter(Boolean).length?`<div class="ft">${[s.host?'문의 · '+h(s.host):'',s.review?h(s.review):''].filter(Boolean).join(' · ')}</div>`:''}`}
 function renderSend(){const L=sems();const sel=$('#sSem');
   if(!sId||!S.seminars.has(sId)){const up=L.filter(s=>!isPast(s)).reverse();sId=(up[0]||L[0]||{}).id||null}
   sel.innerHTML=L.map(s=>`<option value="${h(s.id)}"${s.id===sId?' selected':''}>${h(fmtD(s.date))} · ${h(s.title)}${isPast(s)?' (완료)':' (예정)'}</option>`).join('')||'<option>세미나가 없습니다</option>';
