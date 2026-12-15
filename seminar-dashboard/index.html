@@ -311,13 +311,13 @@ function renderMonthly(){const L=sems(),cy=String(new Date().getFullYear()),sel=
   $('#pTitle').textContent=`${{m:'월별',q:'분기별',y:'연도별'}[pm]} 참석 고객 현황`;$('#pTh').textContent=U;$('#v-monthly th:nth-child(5)').textContent=pm==='m'?'':'직전 대비';
   const B=pm==='m'?Array.from({length:12},(_,i)=>({l:(i+1)+'월',f:d=>d.startsWith(y)&&+d.slice(5,7)===i+1})):
           pm==='q'?[1,2,3,4].map(q=>({l:q+'분기',f:d=>d.startsWith(y)&&Math.ceil(+d.slice(5,7)/3)===q})):
-          yrs.map(v=>({l:v+'년',f:d=>d.startsWith(v)}));
+          Array.from({length:+yrs.at(-1)-+yrs[0]+1},(_,i)=>String(+yrs[0]+i)).map(v=>({l:v+'년',f:d=>d.startsWith(v)}));
   for(const b of B){b.list=L.filter(s=>b.f(s.date||'')).reverse();b.done=b.list.filter(isPast);b.v=b.done.reduce((t,s)=>t+stat(s).yes,0)}
   const tot=B.reduce((t,b)=>t+b.v,0),n=B.reduce((t,b)=>t+b.done.length,0),best=B.reduce((a,b)=>b.v>a.v?b:a,B[0]),mx=Math.max(1,...B.map(b=>b.v));
   $('#mk').innerHTML=[[tot+'명',pm==='y'?'전체 기간 참석 고객 (연인원)':`${y}년 참석 고객 (연인원)`,1],[n+'회','진행한 세미나'],[n?Math.round(tot/n)+'명':'–','세미나당 평균 참석'],[best&&best.v?best.l+' · '+best.v+'명':'–',`가장 많이 참석한 ${U}`]]
     .map(([v,l,hl])=>`<div class="kpi${hl?' hl':''}"><b style="font-size:30px">${h(v)}</b><span>${h(l)}</span></div>`).join('');
   $('#mchart').innerHTML=B.map(b=>`<div class="col"><em>${b.v||''}</em><i style="height:${b.v/mx*80}%"></i><small>${h(b.l)}</small></div>`).join('');
-  let cum=0,prev=null;$('#mrows').innerHTML=B.map(b=>{cum+=b.v;const d=prev==null||!b.done.length?null:b.v-prev;if(b.done.length)prev=b.v;
+  let cum=0,prev=null;$('#mrows').innerHTML=B.map(b=>{cum+=b.v;const d=prev&&prev.done.length&&b.done.length?b.v-prev.v:null;prev=b;
     return `<tr><td><b>${h(b.l)}</b></td><td>${b.list.length?b.list.map(s=>`<a href="#s-${h(s.id)}" style="color:var(--teal);font-weight:600">${h(s.title)}</a>${isPast(s)?'':' <span class="tag up">예정</span>'}`).join('<br>'):'<span class="note">–</span>'}</td><td>${b.done.length?b.done.length+'회':'–'}</td><td><b>${b.v?b.v+'명':'–'}</b></td><td>${d==null||pm==='m'?'':d>0?`<span style="color:var(--teal);font-weight:700">▲ ${d}</span>`:d<0?`<span style="color:var(--claret);font-weight:700">▼ ${-d}</span>`:'–'}</td><td>${cum}명</td></tr>`}).join('')}
 
 function renderCus(){const q=$('#cq').value.trim().toLowerCase();
