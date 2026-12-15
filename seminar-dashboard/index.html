@@ -258,7 +258,7 @@ const fmtD=s=>{const d=pd(s);return d?`${d.getFullYear()}.${String(d.getMonth()+
 const fmtT=t=>{if(!t)return'';const[H,M]=t.split(':').map(Number);return `${H<12?'오전':'오후'} ${H%12||12}시${M?' '+M+'분':''}`};
 
 /* ---------- store ---------- */
-function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LK)||'{}');for(const c of COLS)for(const[k,v]of Object.entries(o[c]||{}))S[c].set(k,v)}catch(e){}}
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LK)||'{}');let had=false;for(const c of COLS)for(const[k,v]of Object.entries(o[c]||{})){const d={...v};if(c==='customers'&&'phone' in d){delete d.phone;had=true}S[c].set(k,d)}if(had)saveLocal()}catch(e){}}
 function saveLocal(){try{const o={};for(const c of COLS)o[c]=Object.fromEntries(S[c]);localStorage.setItem(LK,JSON.stringify(o))}catch(e){}}
 async function put(col,id,data){S[col].set(id,data);render();
   if(db){try{await db.doc(col+'/'+id).set(data)}catch(e){toast(e.code==='quota_exceeded'?'저장 공간이 가득 찼습니다. 오래된 기록을 정리해 주세요.':'저장하지 못했습니다 — 편집 권한을 확인해 주세요.')}}else saveLocal()}
