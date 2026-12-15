@@ -219,6 +219,12 @@ dialog form,dialog .in{padding:22px;display:grid;gap:12px}
       <div class="tabs2" id="sF"></div>
       <table class="stack"><thead><tr><th>고객</th><th>담당 PB</th><th>발송</th><th>회신</th><th></th></tr></thead><tbody id="sRows"></tbody></table>
     </div>
+    <div class="panel">
+      <h2>담당 PB 목록</h2>
+      <p class="note" style="margin-top:0">고객 등록 화면과 고객 회신 양식의 ‘담당 PB’ 선택지로 쓰입니다. 한 줄에 한 명씩 적어 주세요.</p>
+      <textarea id="staffTx" style="min-height:150px"></textarea>
+      <div class="row" style="margin-top:10px"><button class="teal" id="staffSave">목록 저장</button><button class="ghost" id="staffCopy">선택지 복사 (구글폼 붙여넣기용)</button></div>
+    </div>
   </section>
 </main>
 
@@ -244,7 +250,7 @@ dialog form,dialog .in{padding:22px;display:grid;gap:12px}
   <h2 id="dCusT">고객 등록</h2>
   <div class="f2">
     <label><span id="nmL">고객명</span><input name="name" required></label>
-    <label>담당 PB<input name="pb"></label>
+    <label>담당 PB<select name="pb"></select></label>
     <label>메모<input name="memo" placeholder="관심사: 채권, 절세 등"></label>
   </div>
   <div class="row"><span class="sp"></span><button type="button" class="ghost" data-close>취소</button><button class="teal">저장</button></div>
@@ -277,8 +283,9 @@ dialog form,dialog .in{padding:22px;display:grid;gap:12px}
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const S={seminars:new Map(),customers:new Map(),att:new Map()};
-const COLS=['seminars','customers','att'];
+const S={seminars:new Map(),customers:new Map(),att:new Map(),config:new Map()};
+const COLS=['seminars','customers','att','config'];
+const staff=()=>{const v=(S.config.get('staff')||{}).names;return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()):[]};
 const openC=new Set();
 let db=null, dl=null, route='dash', curSem=null, rf='all', hist=null;
 const LK='wm-seminar-local-v1';
@@ -414,7 +421,7 @@ $('#fSem').addEventListener('submit',e=>{e.preventDefault();const f=e.target,o=O
 $('#editSem').onclick=()=>openSem(S.seminars.get(curSem));
 $('#delSem').onclick=()=>{const s=S.seminars.get(curSem);if(!s)return;ask(`‘${s.title}’ 세미나와 참석 기록을 삭제할까요?`,()=>{for(const a of attOf(s.id))del('att',a.id);del('seminars',s.id);location.hash='seminars'})};
 
-function openCus(c){editC=c?c.id:null;const f=$('#fCus');f.reset();$('#dCusT').textContent=c?'고객 정보 수정':'고객 등록';
+function openCus(c){editC=c?c.id:null;const f=$('#fCus');f.reset();const opts=[...new Set([...staff(),...(c&&c.pb?[c.pb]:[])])];f.pb.innerHTML='<option value="">선택하세요</option>'+opts.map(n=>`<option>${h(n)}</option>`).join('');$('#dCusT').textContent=c?'고객 정보 수정':'고객 등록';
   for(const k of['pb','memo'])f[k].value=c?c[k]??'':'';
   f.name.value='';f.name.required=!c;f.name.placeholder=c?nm(c.name):'';$('#nmL').textContent=c?'고객명 (바꿀 때만 새 이름 입력)':'고객명';$('#dCus').showModal()}
 $('#newCus').onclick=()=>openCus();
@@ -498,7 +505,7 @@ function inviteHTML(s){const pts=(s.points||'').split('\n').map(x=>x.trim()).fil
   return `<div class="ey">투자센터압구정WM 고객 초청 세미나</div><h3>${h(s.title)}</h3>
    <div class="meta">일시 · ${h(fmtD(s.date))} ${h(fmtT(s.time))}<br>장소 · ${h(s.place||'추후 안내')}${s.speaker?'<br>강사 · '+h(s.speaker):''}</div>
    ${pts.length?`<ul>${pts.map(p=>`<li>${h(p)}</li>`).join('')}</ul>`:''}${[s.host?'문의 · '+h(s.host):'',s.review?h(s.review):''].filter(Boolean).length?`<div class="ft">${[s.host?'문의 · '+h(s.host):'',s.review?h(s.review):''].filter(Boolean).join(' · ')}</div>`:''}`}
-function renderSend(){const L=sems();const sel=$('#sSem');
+function renderSend(){const tx=$('#staffTx');if(document.activeElement!==tx)tx.value=staff().join('\n');const L=sems();const sel=$('#sSem');
   if(!sId||!S.seminars.has(sId)){const up=L.filter(s=>!isPast(s)).reverse();sId=(up[0]||L[0]||{}).id||null}
   sel.innerHTML=L.map(s=>`<option value="${h(s.id)}"${s.id===sId?' selected':''}>${h(fmtD(s.date))} · ${h(s.title)}${isPast(s)?' (완료)':' (예정)'}</option>`).join('')||'<option>세미나가 없습니다</option>';
   const s=S.seminars.get(sId);if(!s){$('#sInvite').innerHTML='';$('#sRows').innerHTML='<tr><td colspan="5" class="empty">먼저 세미나를 등록하세요</td></tr>';$('#sSum').innerHTML='';return}
@@ -536,6 +543,9 @@ $('#sRows').addEventListener('click',async e=>{const b=e.target.closest('button'
   if(b.dataset.st){const a=S.att.get(b.dataset.a);if(!a)return;const st=a.st===b.dataset.st?'w':b.dataset.st;put('att',a.id,{...a,st,at:new Date().toISOString()})}
   if(b.dataset.cp){const a=S.att.get(b.dataset.cp),c=a&&S.customers.get(a.cid);if(!c)return;
     try{await navigator.clipboard.writeText($('#sText').value.replaceAll('{이름}',c.name));toast(`${nm(c.name)}님 문구를 복사했습니다${a.sent?'':' · 발송함으로 표시'}`);if(!a.sent)put('att',a.id,{...a,sent:new Date().toISOString()})}catch(err){toast('복사가 막혀 있습니다 — 문구를 직접 선택해 복사하세요')}}});
+
+$('#staffSave').onclick=()=>{const names=[...new Set($('#staffTx').value.split('\n').map(x=>x.trim()).filter(Boolean))];put('config','staff',{id:'staff',names});toast(`담당 PB ${names.length}명을 저장했습니다`)};
+$('#staffCopy').onclick=()=>copy(staff().join('\n'),'선택지를 복사했습니다 — 구글폼 드롭다운 첫 칸에 붙여넣으세요');
 
 /* ---------- boot ---------- */
 go();
