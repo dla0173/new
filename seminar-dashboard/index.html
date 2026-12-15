@@ -81,6 +81,18 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--tealbg)}
 .seg button{border-radius:0;background:transparent;color:var(--ink);padding:8px 12px;min-height:40px;font-size:14px}
 .seg button.y{background:var(--teal);color:#fff}.seg button.n{background:var(--claret);color:#fff}
 .roster td:last-child{text-align:end;white-space:nowrap}
+.cs{border-top:1px solid var(--line)}
+.cs summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 4px;min-height:44px}
+.cs summary::-webkit-details-marker{display:none}
+.cs summary:hover{background:var(--tealbg)}
+.cs summary:focus-visible{outline:3px solid var(--claret)}
+.cs .t b{display:block;font-size:17px}.cs .t span{font-size:14px;color:var(--mute)}
+.cs .n{display:flex;gap:14px;align-items:center;white-space:nowrap}
+.cs .n b{font-size:18px}.cs .n .rate{color:var(--teal)}
+.cs .ar{display:inline-block;transition:transform .15s;color:var(--mute)}
+.cs[open] .ar{transform:rotate(180deg)}
+.cs .in{padding:4px 4px 18px}
+@media(max-width:600px){.cs summary{grid-template-columns:minmax(0,1fr) auto}.cs summary .d{grid-column:1/-1;font-size:13px;color:var(--mute)}}
 .tabs2{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .tabs2 button{background:transparent;color:var(--ink);border:1.5px solid var(--line);padding:6px 12px;min-height:38px;font-size:14px}
 .tabs2 button.on{background:var(--ink);color:var(--bg)}
@@ -117,10 +129,9 @@ dialog form,dialog .in{padding:22px;display:grid;gap:12px}
       <div class="panel"><h2>월별 참석 고객 수 (최근 12개월)</h2><div class="cols" id="monthly"></div></div>
       <div class="panel"><h2>주제별 세미나 참석 고객</h2><div id="bycat"></div></div>
     </div>
-    <div class="grid2">
-      <div class="panel"><h2>예정된 세미나</h2><div id="upcoming"></div></div>
-      <div class="panel"><h2>담당자·강사별 실적</h2><div class="scroll"><table><thead><tr><th>이름</th><th>세미나</th><th>참석 고객</th><th>평균 참석률</th></tr></thead><tbody id="byhost"></tbody></table></div></div>
-    </div>
+    <div class="panel"><h2>예정된 세미나</h2><div id="upcoming"></div></div>
+    <div class="panel"><div class="row" style="margin-bottom:8px"><h2 style="margin:0">완료된 세미나</h2><span class="sp"></span><button class="ghost" id="cAll">모두 펼치기</button></div><div id="completed"></div></div>
+    <div class="panel"><h2>담당자·강사별 실적</h2><div class="scroll"><table><thead><tr><th>이름</th><th>세미나</th><th>참석 고객</th><th>평균 참석률</th></tr></thead><tbody id="byhost"></tbody></table></div></div>
   </section>
 
   <section class="view" id="v-seminars">
@@ -236,6 +247,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const S={seminars:new Map(),customers:new Map(),att:new Map()};
 const COLS=['seminars','customers','att'];
+const openC=new Set();
 let db=null, dl=null, route='dash', curSem=null, rf='all', hist=null;
 const LK='wm-seminar-local-v1';
 
@@ -287,6 +299,14 @@ function renderDash(){const L=sems(),y=new Date().getFullYear(),ys=L.filter(s=>(
   const cat={};for(const s of L.filter(isPast)){const c=s.cat||'기타';cat[c]=cat[c]||{v:0,n:0};cat[c].v+=stat(s).yes;cat[c].n++}
   const ce=Object.entries(cat).sort((a,b)=>b[1].v-a[1].v),cm=Math.max(1,...ce.map(e=>e[1].v));
   $('#bycat').innerHTML=ce.length?ce.map(([c,o])=>`<div class="bar"><span>${h(c)}</span><div><i style="width:${o.v/cm*100}%"></i></div><b>${o.v}명</b></div>`).join('')+'<p class="note">진행 완료 세미나 기준 · 막대 = 참석 고객 수</p>':'<div class="empty">진행한 세미나가 없습니다</div>';
+  // completed
+  const done=L.filter(isPast);
+  $('#completed').innerHTML=done.length?done.map(s=>{const x=stat(s);
+    const ppl=attOf(s.id).filter(a=>a.st==='y').map(a=>S.customers.get(a.cid)).filter(Boolean).sort((p,q)=>(p.name||'').localeCompare(q.name||'','ko'));
+    return `<details class="cs" data-id="${h(s.id)}"${openC.has(s.id)?' open':''}><summary><span class="d">${h(fmtD(s.date))}</span><span class="t"><b>${h(s.title)}</b><span>강사 ${h(s.speaker||'–')}</span></span><span class="n"><span>참석 <b>${x.yes}</b>명</span><span>참석률 <b class="rate">${x.rate==null?'–':x.rate+'%'}</b></span><span class="ar" aria-hidden="true">▾</span></span></summary>
+    <div class="in">${ppl.length?`<table class="stack"><thead><tr><th>고객명</th><th>전화번호</th><th>관리자</th></tr></thead><tbody>${ppl.map(c=>`<tr><td><b>${h(c.name)}</b></td><td>${h(c.phone)}</td><td>${h(c.pb)}</td></tr>`).join('')}</tbody></table>`:'<p class="note">참석 고객 명단이 없습니다.</p>'}
+    <p class="note" style="margin:10px 0 0">초청 ${x.inv}명 · 참석 ${x.yes}명 · 미참석 ${x.no}명 · <a href="#s-${h(s.id)}" style="color:var(--teal);font-weight:600">참석 체크 화면으로 →</a></p></div></details>`}).join(''):'<div class="empty">완료된 세미나가 없습니다</div>';
+  $('#cAll').textContent=done.length&&done.every(s=>openC.has(s.id))?'모두 접기':'모두 펼치기';
   // upcoming
   const up=L.filter(s=>!isPast(s)).reverse();
   $('#upcoming').innerHTML=up.length?`<table class="stack"><thead><tr><th>일자</th><th>세미나</th><th>초청</th><th>참석 회신</th></tr></thead><tbody>${up.map(s=>{const x=stat(s);return `<tr class="click" data-s="${h(s.id)}"><td>${h(fmtD(s.date))}</td><td><b>${h(s.title)}</b></td><td>${x.inv}명</td><td>${x.yes}명 <span class="note">/ 미응답 ${x.wait}</span></td></tr>`}).join('')}</tbody></table>`:'<div class="empty">예정된 세미나가 없습니다</div>';
@@ -393,6 +413,8 @@ let mcT;$('#manualCnt').addEventListener('input',e=>{clearTimeout(mcT);mcT=setTi
 
 /* nav clicks */
 document.addEventListener('click',e=>{const r=e.target.closest('tr[data-s]');if(r)location.hash='s-'+r.dataset.s});
+$('#completed').addEventListener('toggle',e=>{const d=e.target;if(!d.dataset||!d.dataset.id)return;d.open?openC.add(d.dataset.id):openC.delete(d.dataset.id);const done=sems().filter(isPast);$('#cAll').textContent=done.length&&done.every(s=>openC.has(s.id))?'모두 접기':'모두 펼치기'},true);
+$('#cAll').onclick=()=>{const done=sems().filter(isPast),all=done.every(s=>openC.has(s.id));for(const s of done)all?openC.delete(s.id):openC.add(s.id);renderDash()};
 $('#sq').addEventListener('input',renderSems);$('#sy').addEventListener('change',e=>{delete e.target.dataset.v;hist=null;renderSems()});$('#my').addEventListener('change',renderMonthly);$('#pmode').addEventListener('click',e=>{const b=e.target.closest('button');if(b){pm=b.dataset.pm;renderMonthly()}});$('#cq').addEventListener('input',renderCus);
 
 /* ---------- messaging ---------- */
